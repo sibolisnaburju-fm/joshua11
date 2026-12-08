@@ -1,0 +1,1216 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ChemCalc ID - Kalkulator Reaksi Kimia & Stoikiometri</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        chem: {
+                            50: '#f0fdfa',
+                            100: '#ccfbf1',
+                            200: '#99f6e4',
+                            300: '#5eead4',
+                            400: '#2dd4bf',
+                            500: '#14b8a6',
+                            600: '#0d9488',
+                            700: '#0f766e',
+                            800: '#115e59',
+                            900: '#134e4a',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased selection:bg-chem-200 selection:text-chem-900 min-h-screen flex flex-col">
+
+    <!-- Navbar -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="bg-gradient-to-br from-chem-500 to-teal-700 text-white p-2 rounded-xl shadow-md">
+                    <i data-lucide="flask-conical" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold tracking-tight text-slate-900 flex items-center gap-2">
+                        ChemCalc <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-chem-100 text-chem-800">ID</span>
+                    </h1>
+                    <p class="text-xs text-slate-500 hidden sm:block">Penyetara Reaksi & Analisis Stoikiometri Cerdas</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <button onclick="toggleModal('modal-panduan')" class="text-sm font-medium text-slate-600 hover:text-chem-700 px-3 py-2 rounded-lg hover:bg-slate-100 transition flex items-center gap-1.5">
+                    <i data-lucide="book-open" class="w-4 h-4"></i>
+                    <span>Panduan</span>
+                </button>
+                <button onclick="toggleModal('modal-periodik')" class="text-sm font-medium bg-slate-900 text-white hover:bg-slate-800 px-3.5 py-2 rounded-lg transition shadow-sm flex items-center gap-1.5">
+                    <i data-lucide="grid" class="w-4 h-4"></i>
+                    <span class="hidden sm:inline">Tabel Massa Atom</span>
+                    <span class="sm:hidden">Ar</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+
+        <!-- Toast / Notification Banner -->
+        <div id="alert-box" class="hidden rounded-xl p-4 border shadow-sm transition-all duration-300 flex items-start gap-3">
+            <i id="alert-icon" data-lucide="alert-circle" class="w-5 h-5 mt-0.5 shrink-0"></i>
+            <div class="flex-grow text-sm" id="alert-message"></div>
+            <button onclick="hideAlert()" class="text-slate-400 hover:text-slate-600">
+                <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+        </div>
+
+        <!-- Section 1: Input & Penyetara Reaksi -->
+        <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="p-5 sm:p-6 border-b border-slate-100 bg-gradient-to-r from-slate-50 to-white">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div>
+                        <span class="text-xs font-bold uppercase tracking-wider text-chem-600">Langkah 1</span>
+                        <h2 class="text-lg sm:text-xl font-bold text-slate-900">Penyetara Persamaan Reaksi Kimia</h2>
+                    </div>
+                    <span class="text-xs text-slate-500 bg-slate-100 px-3 py-1 rounded-full self-start sm:self-auto">
+                        Metode Eliminasi Gauss-Jordan
+                    </span>
+                </div>
+            </div>
+
+            <div class="p-5 sm:p-6 space-y-5">
+                <!-- Input Form -->
+                <div class="flex flex-col md:flex-row gap-3">
+                    <div class="relative flex-grow">
+                        <input 
+                            type="text" 
+                            id="equation-input" 
+                            placeholder="Contoh: CH4 + O2 -> CO2 + H2O atau Fe2(SO4)3 + KOH -> K2SO4 + Fe(OH)3"
+                            class="w-full font-mono text-base sm:text-lg px-4 py-3.5 rounded-xl border-2 border-slate-200 focus:border-chem-500 focus:ring-4 focus:ring-chem-500/10 outline-none transition bg-slate-50/50 focus:bg-white"
+                            onkeydown="if(event.key === 'Enter') processEquation()"
+                        >
+                        <button 
+                            onclick="clearInput()" 
+                            title="Bersihkan"
+                            class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1.5 rounded-lg hover:bg-slate-200/50 transition">
+                            <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                    <button 
+                        onclick="processEquation()" 
+                        class="bg-chem-600 hover:bg-chem-700 active:bg-chem-800 text-white font-semibold px-6 py-3.5 rounded-xl shadow-md shadow-chem-600/20 transition flex items-center justify-center gap-2 shrink-0">
+                        <i data-lucide="scale" class="w-5 h-5"></i>
+                        <span>Setarakan & Hitung</span>
+                    </button>
+                </div>
+
+                <!-- Contoh Reaksi Cepat -->
+                <div class="space-y-2">
+                    <p class="text-xs font-medium text-slate-500 flex items-center gap-1.5">
+                        <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-500"></i>
+                        Contoh Reaksi Populer (Klik untuk mencoba):
+                    </p>
+                    <div class="flex flex-wrap gap-2">
+                        <button onclick="loadExample('CH4 + O2 -> CO2 + H2O')" class="text-xs bg-slate-100 hover:bg-chem-50 hover:text-chem-700 hover:border-chem-200 border border-slate-200 text-slate-700 px-3 py-1.5 rounded-lg transition font-medium">
+                            🔥 Pembakaran Metana
+                        </button>
+                        <button onclick="loadExample('CO2 + H2O -> C6H12O6 + O2')" class="text-xs bg-slate-100 hover:bg-chem-50 hover:text-chem-700 hover:border-chem-200 border border-slate-200 text-slate-700 px-3 py-1.5 rounded-lg transition font-medium">
+                            🌿 Fotosintesis
+                        </button>
+                        <button onclick="loadExample('H2SO4 + NaOH -> Na2SO4 + H2O')" class="text-xs bg-slate-100 hover:bg-chem-50 hover:text-chem-700 hover:border-chem-200 border border-slate-200 text-slate-700 px-3 py-1.5 rounded-lg transition font-medium">
+                            🧪 Netralisasi Asam-Basa
+                        </button>
+                        <button onclick="loadExample('N2 + H2 -> NH3')" class="text-xs bg-slate-100 hover:bg-chem-50 hover:text-chem-700 hover:border-chem-200 border border-slate-200 text-slate-700 px-3 py-1.5 rounded-lg transition font-medium">
+                            🏭 Sintesis Amonia (Haber)
+                        </button>
+                        <button onclick="loadExample('Fe2(SO4)3 + Ba(OH)2 -> BaSO4 + Fe(OH)3')" class="text-xs bg-slate-100 hover:bg-chem-50 hover:text-chem-700 hover:border-chem-200 border border-slate-200 text-slate-700 px-3 py-1.5 rounded-lg transition font-medium">
+                            ⚗️ Pengendapan Kompleks
+                        </button>
+                        <button onclick="loadExample('KMnO4 + HCl -> KCl + MnCl2 + H2O + Cl2')" class="text-xs bg-slate-100 hover:bg-chem-50 hover:text-chem-700 hover:border-chem-200 border border-slate-200 text-slate-700 px-3 py-1.5 rounded-lg transition font-medium">
+                            ⚡ Redoks KMnO₄
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Hasil Penyetaraan -->
+                <div id="balanced-result-container" class="hidden pt-2">
+                    <div class="bg-gradient-to-br from-chem-50 via-teal-50/60 to-emerald-50 border border-chem-200 rounded-2xl p-5 sm:p-6 relative">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                            <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-chem-800 bg-chem-200/70 px-2.5 py-1 rounded-md">
+                                <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i>
+                                Persamaan Setara
+                            </span>
+                            <div class="flex items-center gap-2">
+                                <button onclick="toggleSteps()" class="text-xs font-medium text-chem-700 hover:text-chem-900 underline underline-offset-2 flex items-center gap-1">
+                                    <i data-lucide="list-ordered" class="w-3.5 h-3.5"></i>
+                                    <span id="toggle-steps-text">Lihat Neraca Atom</span>
+                                </button>
+                                <button onclick="copyBalancedEquation()" class="text-xs bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 px-2.5 py-1 rounded-lg shadow-sm transition flex items-center gap-1">
+                                    <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                                    <span>Salin</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Persamaan Terformat -->
+                        <div id="balanced-equation-display" class="text-xl sm:text-3xl font-bold text-slate-900 tracking-wide py-2 overflow-x-auto whitespace-nowrap">
+                            <!-- Diisi via JS -->
+                        </div>
+
+                        <!-- Neraca Atom (Collapsible) -->
+                        <div id="atom-balance-steps" class="hidden mt-4 pt-4 border-t border-chem-200/80">
+                            <p class="text-xs font-semibold text-slate-700 mb-2">Verifikasi Kesetaraan Jumlah Atom (Kiri = Kanan):</p>
+                            <div id="atom-balance-grid" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-2">
+                                <!-- Diisi via JS -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 2: Kalkulator Stoikiometri & Pereaksi Pembatas -->
+        <section id="stoichiometry-section" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="p-5 sm:p-6 border-b border-slate-100 bg-gradient-to-r from-slate-50 to-white flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div>
+                    <span class="text-xs font-bold uppercase tracking-wider text-chem-600">Langkah 2</span>
+                    <h2 class="text-lg sm:text-xl font-bold text-slate-900">Kalkulator Stoikiometri & Pereaksi Pembatas</h2>
+                    <p class="text-xs sm:text-sm text-slate-500 mt-0.5">
+                        Masukkan nilai pada <strong>satu zat</strong> untuk menghitung semua zat lain, atau isi <strong>dua/lebih reaktan</strong> untuk mendeteksi pereaksi pembatas.
+                    </p>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                    <div class="bg-slate-100 px-3 py-1.5 rounded-lg text-xs text-slate-600 font-medium" title="Volume Molar Gas pada Keadaan Standar (0°C, 1 atm)">
+                        STP: <span class="font-mono font-semibold text-slate-900">22,4 L/mol</span>
+                    </div>
+                    <button onclick="resetStoichiometryInputs()" class="text-xs font-medium bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200 px-3 py-2 rounded-lg transition flex items-center gap-1.5">
+                        <i data-lucide="eraser" class="w-3.5 h-3.5"></i>
+                        <span>Reset Angka</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Banner Analisis Pereaksi Pembatas -->
+            <div id="limiting-reagent-banner" class="hidden mx-5 sm:mx-6 mt-5 p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-950">
+                <div class="flex items-start gap-3">
+                    <div class="bg-amber-100 text-amber-700 p-2 rounded-lg shrink-0 mt-0.5">
+                        <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+                    </div>
+                    <div class="space-y-1 text-sm w-full">
+                        <h3 class="font-bold text-amber-900 flex items-center gap-2">
+                            Mode Pereaksi Pembatas (Limiting Reagent) Aktif
+                        </h3>
+                        <p id="limiting-reagent-summary" class="text-amber-800 leading-relaxed"></p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tabel Stoikiometri Responsif -->
+            <div class="p-5 sm:p-6">
+                <div class="overflow-x-auto rounded-xl border border-slate-200">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-100/80 border-b border-slate-200 text-xs font-bold uppercase tracking-wider text-slate-600">
+                                <th class="py-3.5 px-4">Peran</th>
+                                <th class="py-3.5 px-4">Senyawa</th>
+                                <th class="py-3.5 px-4 text-center">Koefisien</th>
+                                <th class="py-3.5 px-4 text-right">Massa Molar (M<sub>r</sub>)<br><span class="text-[10px] font-normal lowercase text-slate-500">(g/mol)</span></th>
+                                <th class="py-3.5 px-4 min-w-[140px]">Massa<br><span class="text-[10px] font-normal lowercase text-slate-500">(gram)</span></th>
+                                <th class="py-3.5 px-4 min-w-[140px]">Jumlah Zat<br><span class="text-[10px] font-normal lowercase text-slate-500">(mol)</span></th>
+                                <th class="py-3.5 px-4 min-w-[140px]">Volume Gas STP<br><span class="text-[10px] font-normal lowercase text-slate-500">(Liter, 0°C 1 atm)</span></th>
+                                <th class="py-3.5 px-4 min-w-[130px]">Sisa Reaktan<br><span class="text-[10px] font-normal lowercase text-slate-500">(gram / mol)</span></th>
+                            </tr>
+                        </thead>
+                        <tbody id="stoichiometry-tbody" class="divide-y divide-slate-200 text-sm">
+                            <!-- Baris senyawa diisi secara dinamis oleh JavaScript -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Keterangan Bantuan Bawah Tabel -->
+                <div class="mt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-slate-500">
+                    <div class="flex flex-wrap items-center gap-4">
+                        <span class="flex items-center gap-1.5">
+                            <span class="w-3 h-3 rounded-sm bg-chem-100 border border-chem-400 inline-block"></span>
+                            Input Pengguna
+                        </span>
+                        <span class="flex items-center gap-1.5">
+                            <span class="w-3 h-3 rounded-sm bg-amber-100 border border-amber-400 inline-block"></span>
+                            Pereaksi Pembatas
+                        </span>
+                        <span class="flex items-center gap-1.5">
+                            <span class="w-3 h-3 rounded-sm bg-slate-100 border border-slate-300 inline-block"></span>
+                            Hasil Perhitungan Otomatis
+                        </span>
+                    </div>
+                    <p>Rumus: <span class="font-mono text-slate-700">n = m / M<sub>r</sub></span> &bull; <span class="font-mono text-slate-700">V<sub>STP</sub> = n &times; 22,4</span></p>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-200 py-6 mt-auto">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
+            <p>&copy; 2026 ChemCalc ID. Kalkulator Reaksi Kimia & Stoikiometri Interaktif.</p>
+            <p>Menggunakan nilai Massa Atom Relatif (A<sub>r</sub>) standar IUPAC.</p>
+        </div>
+    </footer>
+
+    <!-- Modal Panduan -->
+    <div id="modal-panduan" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-lg w-full shadow-xl border border-slate-200 overflow-hidden animate-fade-in">
+            <div class="p-5 border-b border-slate-100 flex items-center justify-between">
+                <h3 class="font-bold text-lg text-slate-900 flex items-center gap-2">
+                    <i data-lucide="help-circle" class="w-5 h-5 text-chem-600"></i>
+                    Panduan Penggunaan
+                </h3>
+                <button onclick="toggleModal('modal-panduan')" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div class="p-5 space-y-4 text-sm text-slate-600 max-h-[75vh] overflow-y-auto">
+                <div>
+                    <h4 class="font-semibold text-slate-900 mb-1">1. Format Penulisan Persamaan Reaksi</h4>
+                    <ul class="list-disc pl-5 space-y-1">
+                        <li>Gunakan tanda <code class="bg-slate-100 px-1.5 py-0.5 rounded text-slate-800">-></code>, <code class="bg-slate-100 px-1.5 py-0.5 rounded text-slate-800">→</code>, atau <code class="bg-slate-100 px-1.5 py-0.5 rounded text-slate-800">=</code> sebagai pemisah reaktan dan produk.</li>
+                        <li>Penulisan unsur bersifat <em>case-sensitive</em> (huruf besar-kecil berpengaruh). Contoh: <code class="bg-slate-100 px-1 rounded">Co</code> adalah Kobalt, sedangkan <code class="bg-slate-100 px-1 rounded">CO</code> adalah Karbon Monoksida.</li>
+                        <li>Mendukung tanda kurung senyawa kompleks seperti <code class="bg-slate-100 px-1 rounded">Ca(OH)2</code> atau <code class="bg-slate-100 px-1 rounded">Fe2(SO4)3</code>.</li>
+                    </ul>
+                </div>
+                <div>
+                    <h4 class="font-semibold text-slate-900 mb-1">2. Perhitungan Stoikiometri Tunggal</h4>
+                    <p>Cukup isi <strong>salah satu kolom</strong> (Massa, Mol, atau Volume STP) pada salah satu reaktan atau produk. Sistem akan otomatis menghitung seluruh nilai zat lain berdasarkan perbandingan koefisien reaksi.</p>
+                </div>
+                <div>
+                    <h4 class="font-semibold text-slate-900 mb-1">3. Penentuan Pereaksi Pembatas (Limiting Reagent)</h4>
+                    <p>Jika Anda memasukkan jumlah (massa/mol/volume) pada <strong>dua atau lebih reaktan</strong>, kalkulator akan otomatis membandingkan rasio <em>mol / koefisien</em> untuk menentukan reaktan mana yang habis lebih dulu (pereaksi pembatas) dan menghitung sisa reaktan yang berlebih.</p>
+                </div>
+            </div>
+            <div class="p-4 bg-slate-50 border-t border-slate-100 text-right">
+                <button onclick="toggleModal('modal-panduan')" class="bg-slate-900 text-white text-sm font-medium px-4 py-2 rounded-xl hover:bg-slate-800 transition">
+                    Mengerti
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Tabel Massa Atom (Ar) -->
+    <div id="modal-periodik" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-2xl w-full shadow-xl border border-slate-200 overflow-hidden flex flex-col max-h-[85vh]">
+            <div class="p-5 border-b border-slate-100 flex items-center justify-between shrink-0">
+                <div>
+                    <h3 class="font-bold text-lg text-slate-900">Referensi Massa Atom Relatif (A<sub>r</sub>)</h3>
+                    <p class="text-xs text-slate-500">Daftar 118 unsur kimia yang tertanam di sistem</p>
+                </div>
+                <button onclick="toggleModal('modal-periodik')" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div class="p-4 border-b border-slate-100 bg-slate-50 shrink-0">
+                <input type="text" id="search-element" onkeyup="filterElements()" placeholder="Cari simbol atau nama unsur (misal: Fe, Besi, Oksigen)..." class="w-full px-3.5 py-2 text-sm rounded-xl border border-slate-200 focus:border-chem-500 outline-none bg-white">
+            </div>
+            <div class="p-4 overflow-y-auto grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5" id="elements-grid">
+                <!-- Diisi oleh JS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- JavaScript Application Logic -->
+    <script>
+        // ============================================================================
+        // 1. DATABASE TABEL PERIODIK LENGKAP (118 UNSUR - MASSA ATOM RELATIF IUPAC)
+        // ============================================================================
+        const PERIODIC_TABLE = {
+            H:  { name: "Hidrogen", mass: 1.008, num: 1 },
+            He: { name: "Helium", mass: 4.0026, num: 2 },
+            Li: { name: "Litium", mass: 6.94, num: 3 },
+            Be: { name: "Berilium", mass: 9.0122, num: 4 },
+            B:  { name: "Boron", mass: 10.81, num: 5 },
+            C:  { name: "Karbon", mass: 12.011, num: 6 },
+            N:  { name: "Nitrogen", mass: 14.007, num: 7 },
+            O:  { name: "Oksigen", mass: 15.999, num: 8 },
+            F:  { name: "Fluorin", mass: 18.998, num: 9 },
+            Ne: { name: "Neon", mass: 20.180, num: 10 },
+            Na: { name: "Natrium", mass: 22.990, num: 11 },
+            Mg: { name: "Magnesium", mass: 24.305, num: 12 },
+            Al: { name: "Aluminium", mass: 26.982, num: 13 },
+            Si: { name: "Silikon", mass: 28.085, num: 14 },
+            P:  { name: "Fosfor", mass: 30.974, num: 15 },
+            S:  { name: "Belerang", mass: 32.06, num: 16 },
+            Cl: { name: "Klorin", mass: 35.45, num: 17 },
+            Ar: { name: "Argon", mass: 39.948, num: 18 },
+            K:  { name: "Kalium", mass: 39.098, num: 19 },
+            Ca: { name: "Kalsium", mass: 40.078, num: 20 },
+            Sc: { name: "Skandium", mass: 44.956, num: 21 },
+            Ti: { name: "Titanium", mass: 47.867, num: 22 },
+            V:  { name: "Vanadium", mass: 50.942, num: 23 },
+            Cr: { name: "Kromium", mass: 51.996, num: 24 },
+            Mn: { name: "Mangan", mass: 54.938, num: 25 },
+            Fe: { name: "Besi", mass: 55.845, num: 26 },
+            Co: { name: "Kobalt", mass: 58.933, num: 27 },
+            Ni: { name: "Nikel", mass: 58.693, num: 28 },
+            Cu: { name: "Tembaga", mass: 63.546, num: 29 },
+            Zn: { name: "Seng", mass: 65.38, num: 30 },
+            Ga: { name: "Galium", mass: 69.723, num: 31 },
+            Ge: { name: "Germanium", mass: 72.630, num: 32 },
+            As: { name: "Arsen", mass: 74.922, num: 33 },
+            Se: { name: "Selenium", mass: 78.971, num: 34 },
+            Br: { name: "Bromin", mass: 79.904, num: 35 },
+            Kr: { name: "Kripton", mass: 83.798, num: 36 },
+            Rb: { name: "Rubidium", mass: 85.468, num: 37 },
+            Sr: { name: "Stronsium", mass: 87.62, num: 38 },
+            Y:  { name: "Itrium", mass: 88.906, num: 39 },
+            Zr: { name: "Zirkonium", mass: 91.224, num: 40 },
+            Nb: { name: "Niobium", mass: 92.906, num: 41 },
+            Mo: { name: "Molibdenum", mass: 95.95, num: 42 },
+            Tc: { name: "Teknesium", mass: 98, num: 43 },
+            Ru: { name: "Rutenium", mass: 101.07, num: 44 },
+            Rh: { name: "Rodium", mass: 102.91, num: 45 },
+            Pd: { name: "Paladium", mass: 106.42, num: 46 },
+            Ag: { name: "Perak", mass: 107.87, num: 47 },
+            Cd: { name: "Kadmium", mass: 112.41, num: 48 },
+            In: { name: "Indium", mass: 114.82, num: 49 },
+            Sn: { name: "Timah", mass: 118.71, num: 50 },
+            Sb: { name: "Antimon", mass: 121.76, num: 51 },
+            Te: { name: "Telurium", mass: 127.60, num: 52 },
+            I:  { name: "Iodin", mass: 126.90, num: 53 },
+            Xe: { name: "Xenon", mass: 131.29, num: 54 },
+            Cs: { name: "Sesium", mass: 132.91, num: 55 },
+            Ba: { name: "Barium", mass: 137.33, num: 56 },
+            La: { name: "Lantanum", mass: 138.91, num: 57 },
+            Ce: { name: "Serium", mass: 140.12, num: 58 },
+            Pr: { name: "Praseodimium", mass: 140.91, num: 59 },
+            Nd: { name: "Neodimium", mass: 144.24, num: 60 },
+            Pm: { name: "Prometium", mass: 145, num: 61 },
+            Sm: { name: "Samarium", mass: 150.36, num: 62 },
+            Eu: { name: "Europium", mass: 151.96, num: 63 },
+            Gd: { name: "Gadolinium", mass: 157.25, num: 64 },
+            Tb: { name: "Terbium", mass: 158.93, num: 65 },
+            Dy: { name: "Disprosium", mass: 162.50, num: 66 },
+            Ho: { name: "Holmium", mass: 164.93, num: 67 },
+            Er: { name: "Erbium", mass: 167.26, num: 68 },
+            Tm: { name: "Tulium", mass: 168.93, num: 69 },
+            Yb: { name: "Iterbium", mass: 173.05, num: 70 },
+            Lu: { name: "Lutesium", mass: 174.97, num: 71 },
+            Hf: { name: "Hafnium", mass: 178.49, num: 72 },
+            Ta: { name: "Tantalum", mass: 180.95, num: 73 },
+            W:  { name: "Wolfram", mass: 183.84, num: 74 },
+            Re: { name: "Renium", mass: 186.21, num: 75 },
+            Os: { name: "Osmium", mass: 190.23, num: 76 },
+            Ir: { name: "Iridium", mass: 192.22, num: 77 },
+            Pt: { name: "Platina", mass: 195.08, num: 78 },
+            Au: { name: "Emas", mass: 196.97, num: 79 },
+            Hg: { name: "Raksa", mass: 200.59, num: 80 },
+            Tl: { name: "Talium", mass: 204.38, num: 81 },
+            Pb: { name: "Timbal", mass: 207.2, num: 82 },
+            Bi: { name: "Bismut", mass: 208.98, num: 83 },
+            Po: { name: "Polonium", mass: 209, num: 84 },
+            At: { name: "Astatin", mass: 210, num: 85 },
+            Rn: { name: "Radon", mass: 222, num: 86 },
+            Fr: { name: "Fransium", mass: 223, num: 87 },
+            Ra: { name: "Radium", mass: 226, num: 88 },
+            Ac: { name: "Aktinium", mass: 227, num: 89 },
+            Th: { name: "Torium", mass: 232.04, num: 90 },
+            Pa: { name: "Protaktinium", mass: 231.04, num: 91 },
+            U:  { name: "Uranium", mass: 238.03, num: 92 },
+            Np: { name: "Neptunium", mass: 237, num: 93 },
+            Pu: { name: "Plutonium", mass: 244, num: 94 },
+            Am: { name: "Amerisium", mass: 243, num: 95 },
+            Cm: { name: "Kurium", mass: 247, num: 96 },
+            Bk: { name: "Berkelium", mass: 247, num: 97 },
+            Cf: { name: "Kalifornium", mass: 251, num: 98 },
+            Es: { name: "Einsteinium", mass: 252, num: 99 },
+            Fm: { name: "Fermium", mass: 257, num: 100 },
+            Md: { name: "Mendelevium", mass: 258, num: 101 },
+            No: { name: "Nobelium", mass: 259, num: 102 },
+            Lr: { name: "Lawrensium", mass: 266, num: 103 },
+            Rf: { name: "Rutherfordium", mass: 267, num: 104 },
+            Db: { name: "Dubnium", mass: 268, num: 105 },
+            Sg: { name: "Seaborgium", mass: 269, num: 106 },
+            Bh: { name: "Bohrium", mass: 270, num: 107 },
+            Hs: { name: "Hasium", mass: 277, num: 108 },
+            Mt: { name: "Meitnerium", mass: 278, num: 109 },
+            Ds: { name: "Darmstadtium", mass: 281, num: 110 },
+            Rg: { name: "Roentgenium", mass: 282, num: 111 },
+            Cn: { name: "Kopernisium", mass: 285, num: 112 },
+            Nh: { name: "Nihonium", mass: 286, num: 113 },
+            Fl: { name: "Flerovium", mass: 289, num: 114 },
+            Mc: { name: "Moskovium", mass: 290, num: 115 },
+            Lv: { name: "Livermorium", mass: 293, num: 116 },
+            Ts: { name: "Tenesin", mass: 294, num: 117 },
+            Og: { name: "Oganeson", mass: 294, num: 118 }
+        };
+
+        const MOLAR_VOLUME_STP = 22.4; // Liter/mol pada 0°C, 1 atm
+
+        // State Aplikasi Global
+        let appState = {
+            species: [], // Array objek: { id, formula, htmlFormula, role: 'reactant'|'product', coeff, mr, atoms, userInput: { type: 'mass'|'mol'|'vol'|null, value: number|null } }
+            plainBalancedText: ""
+        };
+
+        // ============================================================================
+        // 2. ARITMATIKA PECAHAN (FRACTION) UNTUK ELIMINASI GAUSS-JORDAN PRESISI
+        // ============================================================================
+        class Fraction {
+            constructor(num, den = 1) {
+                if (den === 0) throw new Error("Pembagian dengan nol pada matriks.");
+                if (den < 0) { num = -num; den = -den; }
+                const g = Fraction.gcd(Math.abs(num), Math.abs(den));
+                this.num = num / g;
+                this.den = den / g;
+            }
+            static gcd(a, b) {
+                while (b !== 0) { let t = b; b = a % b; a = t; }
+                return a;
+            }
+            static lcm(a, b) {
+                return (a * b) / Fraction.gcd(a, b);
+            }
+            add(other) {
+                return new Fraction(this.num * other.den + other.num * this.den, this.den * other.den);
+            }
+            sub(other) {
+                return new Fraction(this.num * other.den - other.num * this.den, this.den * other.den);
+            }
+            mul(other) {
+                return new Fraction(this.num * other.num, this.den * other.den);
+            }
+            div(other) {
+                return new Fraction(this.num * other.den, this.den * other.num);
+            }
+            isZero() {
+                return this.num === 0;
+            }
+        }
+
+        // ============================================================================
+        // 3. PARSER RUMUS KIMIA & PENGHITUNG MASSA MOLAR (Mr)
+        // ============================================================================
+        function parseChemicalFormula(formula) {
+            // Hapus koefisien awal jika pengguna tidak sengaja memasukkannya (misal "2H2O" -> "H2O")
+            const cleanFormula = formula.trim().replace(/^\d+/, '');
+            if (!cleanFormula) throw new Error("Rumus senyawa kosong ditemukan.");
+
+            // Mendukung tanda kurung (), [], dan hidrat dengan titik (misal CuSO4.5H2O)
+            const parts = cleanFormula.split(/[\.\·\*]/);
+            const totalAtoms = {};
+
+            for (let part of parts) {
+                if (!part) continue;
+                let multiplier = 1;
+                const prefixMatch = part.match(/^(\d+)(.+)$/);
+                if (prefixMatch) {
+                    multiplier = parseInt(prefixMatch[1], 10);
+                    part = prefixMatch[2];
+                }
+
+                const partAtoms = parseSingleFormulaUnit(part);
+                for (const [el, count] of Object.entries(partAtoms)) {
+                    totalAtoms[el] = (totalAtoms[el] || 0) + count * multiplier;
+                }
+            }
+
+            // Validasi elemen & hitung Massa Molar (Mr)
+            let molarMass = 0;
+            for (const [el, count] of Object.entries(totalAtoms)) {
+                if (!PERIODIC_TABLE[el]) {
+                    throw new Error(`Unsur kimia "${el}" pada "${cleanFormula}" tidak dikenali. Periksa huruf kapital/kecil.`);
+                }
+                molarMass += PERIODIC_TABLE[el].mass * count;
+            }
+
+            if (Object.keys(totalAtoms).length === 0) {
+                throw new Error(`Format senyawa "${formula}" tidak valid.`);
+            }
+
+            return {
+                cleanFormula,
+                atoms: totalAtoms,
+                mr: molarMass
+            };
+        }
+
+        function parseSingleFormulaUnit(str) {
+            // Tokenisasi: kurung buka, kurung tutup + angka, atau Unsur + angka
+            const stack = [{}];
+            const regex = /([A-Z][a-z]*)(\d*)|(\()|(\))(\d*)|(\[)|(\])(\d*)/g;
+            let match;
+            let parsedLength = 0;
+
+            while ((match = regex.exec(str)) !== null) {
+                parsedLength += match[0].length;
+                if (match[1]) {
+                    // Unsur kimia
+                    const el = match[1];
+                    const count = match[2] ? parseInt(match[2], 10) : 1;
+                    const top = stack[stack.length - 1];
+                    top[el] = (top[el] || 0) + count;
+                } else if (match[3] || match[6]) {
+                    // Kurung buka
+                    stack.push({});
+                } else if (match[4] || match[7]) {
+                    // Kurung tutup
+                    if (stack.length <= 1) throw new Error(`Tanda kurung tidak seimbang pada "${str}".`);
+                    const multStr = match[5] || match[8];
+                    const mult = multStr ? parseInt(multStr, 10) : 1;
+                    const popped = stack.pop();
+                    const top = stack[stack.length - 1];
+                    for (const [el, count] of Object.entries(popped)) {
+                        top[el] = (top[el] || 0) + count * mult;
+                    }
+                }
+            }
+
+            if (parsedLength !== str.length || stack.length !== 1) {
+                throw new Error(`Format rumus kimia "${str}" mengandung karakter tidak valid atau kurung tidak tertutup.`);
+            }
+
+            return stack[0];
+        }
+
+        // Format HTML subscript rapi (H2O -> H<sub>2</sub>O)
+        function formatFormulaHTML(formula) {
+            return formula.replace(/([A-Za-z\)\]])(\d+)/g, '$1<sub>$2</sub>');
+        }
+
+        // ============================================================================
+        // 4. ALGORITMA PENYETARA REAKSI (ELIMINASI GAUSS-JORDAN)
+        // ============================================================================
+        function balanceChemicalEquation(reactantsData, productsData) {
+            const allSpecies = [...reactantsData, ...productsData];
+            const numSpecies = allSpecies.length;
+
+            // Kumpulkan semua unsur unik
+            const elementSet = new Set();
+            allSpecies.forEach(sp => Object.keys(sp.atoms).forEach(el => elementSet.add(el)));
+            const elements = Array.from(elementSet);
+            const numElements = elements.length;
+
+            // Bangun matriks (numElements x numSpecies)
+            // Reaktan bernilai positif, produk bernilai negatif
+            let matrix = [];
+            for (let r = 0; r < numElements; r++) {
+                const el = elements[r];
+                let row = [];
+                for (let c = 0; c < numSpecies; c++) {
+                    const count = allSpecies[c].atoms[el] || 0;
+                    const sign = c < reactantsData.length ? 1 : -1;
+                    row.push(new Fraction(sign * count, 1));
+                }
+                matrix.push(row);
+            }
+
+            // Eliminasi Gauss-Jordan ke Reduced Row Echelon Form (RREF)
+            let lead = 0;
+            for (let r = 0; r < numElements; r++) {
+                if (lead >= numSpecies) break;
+                let i = r;
+                while (matrix[i][lead].isZero()) {
+                    i++;
+                    if (i === numElements) {
+                        i = r;
+                        lead++;
+                        if (lead === numSpecies) break;
+                    }
+                }
+                if (lead === numSpecies) break;
+
+                // Tukar baris i dan r
+                [matrix[i], matrix[r]] = [matrix[r], matrix[i]];
+
+                // Normalisasi baris r agar pivot = 1
+                const divVal = matrix[r][lead];
+                for (let j = 0; j < numSpecies; j++) {
+                    matrix[r][j] = matrix[r][j].div(divVal);
+                }
+
+                // Eliminasi kolom lead pada baris lain
+                for (let k = 0; k < numElements; k++) {
+                    if (k !== r) {
+                        const factor = matrix[k][lead];
+                        for (let j = 0; j < numSpecies; j++) {
+                            matrix[k][j] = matrix[k][j].sub(factor.mul(matrix[r][j]));
+                        }
+                    }
+                }
+                lead++;
+            }
+
+            // Cari variabel bebas (kolom tanpa pivot)
+            let pivotCols = [];
+            for (let r = 0; r < numElements; r++) {
+                for (let c = 0; c < numSpecies; c++) {
+                    if (!matrix[r][c].isZero()) {
+                        pivotCols.push(c);
+                        break;
+                    }
+                }
+            }
+
+            let freeCols = [];
+            for (let c = 0; c < numSpecies; c++) {
+                if (!pivotCols.includes(c)) freeCols.push(c);
+            }
+
+            if (freeCols.length === 0) {
+                throw new Error("Persamaan reaksi ini tidak dapat disetarakan (hanya memiliki solusi nol). Periksa kembali senyawa di kedua sisi.");
+            }
+            if (freeCols.length > 1) {
+                throw new Error("Persamaan reaksi memiliki lebih dari satu reaksi independen (ambigu). Pisahkan menjadi dua reaksi terpisah.");
+            }
+
+            // Tetapkan variabel bebas = 1, lalu selesaikan variabel pivot
+            const freeCol = freeCols[0];
+            let fracCoeffs = new Array(numSpecies).fill(null);
+            fracCoeffs[freeCol] = new Fraction(1, 1);
+
+            for (let r = 0; r < pivotCols.length; r++) {
+                const pCol = pivotCols[r];
+                // x_pCol + matrix[r][freeCol] * x_freeCol = 0 => x_pCol = -matrix[r][freeCol]
+                fracCoeffs[pCol] = new Fraction(0, 1).sub(matrix[r][freeCol]);
+            }
+
+            // Konversi semua pecahan ke bilangan bulat terkecil (KPK dari penyebut)
+            let commonDenom = 1;
+            for (let f of fracCoeffs) {
+                commonDenom = Fraction.lcm(commonDenom, f.den);
+            }
+
+            let intCoeffs = fracCoeffs.map(f => (f.num * commonDenom) / f.den);
+
+            // Pastikan semua koefisien positif
+            if (intCoeffs.some(c => c <= 0)) {
+                throw new Error("Gagal menyetarakan: terdapat senyawa yang berada di sisi yang salah atau unsur yang hilang di salah satu sisi.");
+            }
+
+            // Sederhanakan dengan FPB (GCD)
+            let overallGcd = intCoeffs[0];
+            for (let i = 1; i < intCoeffs.length; i++) {
+                overallGcd = Fraction.gcd(overallGcd, intCoeffs[i]);
+            }
+            intCoeffs = intCoeffs.map(c => c / overallGcd);
+
+            return { coefficients: intCoeffs, elements };
+        }
+
+        // ============================================================================
+        // 5. EKSEKUSI PENYETARAAN & RENDER UI
+        // ============================================================================
+        function processEquation() {
+            hideAlert();
+            const rawInput = document.getElementById('equation-input').value.trim();
+            if (!rawInput) {
+                showAlert("Silakan masukkan persamaan reaksi kimia terlebih dahulu.", "warning");
+                return;
+            }
+
+            try {
+                // Pisahkan sisi kiri dan kanan (mendukung ->, =>, →, =)
+                const sides = rawInput.split(/->|=>|→|=/);
+                if (sides.length !== 2) {
+                    throw new Error("Gunakan tepat satu tanda panah (->) atau (=) untuk memisahkan reaktan dan produk.");
+                }
+
+                const leftRaw = sides[0].split('+').map(s => s.trim()).filter(Boolean);
+                const rightRaw = sides[1].split('+').map(s => s.trim()).filter(Boolean);
+
+                if (leftRaw.length === 0 || rightRaw.length === 0) {
+                    throw new Error("Kedua sisi reaksi harus memiliki minimal satu senyawa.");
+                }
+
+                const reactantsParsed = leftRaw.map(parseChemicalFormula);
+                const productsParsed = rightRaw.map(parseChemicalFormula);
+
+                // Jalankan penyetara
+                const { coefficients, elements } = balanceChemicalEquation(reactantsParsed, productsParsed);
+
+                // Simpan ke state aplikasi
+                appState.species = [];
+                reactantsParsed.forEach((item, idx) => {
+                    appState.species.push({
+                        id: idx,
+                        formula: item.cleanFormula,
+                        htmlFormula: formatFormulaHTML(item.cleanFormula),
+                        role: 'reactant',
+                        coeff: coefficients[idx],
+                        mr: item.mr,
+                        atoms: item.atoms,
+                        userInput: { type: null, value: null }
+                    });
+                });
+
+                productsParsed.forEach((item, idx) => {
+                    const globalIdx = reactantsParsed.length + idx;
+                    appState.species.push({
+                        id: globalIdx,
+                        formula: item.cleanFormula,
+                        htmlFormula: formatFormulaHTML(item.cleanFormula),
+                        role: 'product',
+                        coeff: coefficients[globalIdx],
+                        mr: item.mr,
+                        atoms: item.atoms,
+                        userInput: { type: null, value: null }
+                    });
+                });
+
+                renderBalancedResult(elements);
+                renderStoichiometryTable();
+
+            } catch (err) {
+                showAlert(err.message, "error");
+                document.getElementById('balanced-result-container').classList.add('hidden');
+                document.getElementById('stoichiometry-section').classList.add('hidden');
+            }
+        }
+
+        function renderBalancedResult(elements) {
+            const reactants = appState.species.filter(s => s.role === 'reactant');
+            const products = appState.species.filter(s => s.role === 'product');
+
+            const formatTermHTML = (sp) => {
+                const coeffHTML = sp.coeff > 1 
+                    ? `<span class="text-chem-600 font-extrabold mr-0.5">${sp.coeff}</span>` 
+                    : '';
+                return `<span>${coeffHTML}${sp.htmlFormula}</span>`;
+            };
+
+            const formatTermPlain = (sp) => `${sp.coeff > 1 ? sp.coeff : ''}${sp.formula}`;
+
+            const leftHTML = reactants.map(formatTermHTML).join(' <span class="text-slate-400 mx-1.5">+</span> ');
+            const rightHTML = products.map(formatTermHTML).join(' <span class="text-slate-400 mx-1.5">+</span> ');
+
+            document.getElementById('balanced-equation-display').innerHTML = 
+                `${leftHTML} <span class="text-chem-600 mx-2.5">&rarr;</span> ${rightHTML}`;
+
+            appState.plainBalancedText = 
+                `${reactants.map(formatTermPlain).join(' + ')} -> ${products.map(formatTermPlain).join(' + ')}`;
+
+            // Render Neraca Atom
+            const atomGrid = document.getElementById('atom-balance-grid');
+            atomGrid.innerHTML = '';
+            elements.forEach(el => {
+                const leftCount = reactants.reduce((sum, sp) => sum + (sp.atoms[el] || 0) * sp.coeff, 0);
+                const rightCount = products.reduce((sum, sp) => sum + (sp.atoms[el] || 0) * sp.coeff, 0);
+                atomGrid.innerHTML += `
+                    <div class="bg-white/80 border border-chem-200 rounded-lg px-3 py-2 flex items-center justify-between text-xs">
+                        <span class="font-bold text-slate-800">${el}</span>
+                        <span class="font-mono text-chem-700 font-semibold">${leftCount} = ${rightCount}</span>
+                    </div>
+                `;
+            });
+
+            document.getElementById('balanced-result-container').classList.remove('hidden');
+            document.getElementById('stoichiometry-section').classList.remove('hidden');
+        }
+
+        // ============================================================================
+        // 6. KALKULATOR STOIKIOMETRI & PEREAKSI PEMBATAS
+        // ============================================================================
+        function renderStoichiometryTable() {
+            const tbody = document.getElementById('stoichiometry-tbody');
+            tbody.innerHTML = '';
+
+            appState.species.forEach((sp, idx) => {
+                const isReactant = sp.role === 'reactant';
+                const badgeClass = isReactant 
+                    ? 'bg-sky-50 text-sky-700 border-sky-200' 
+                    : 'bg-emerald-50 text-emerald-700 border-emerald-200';
+                const roleLabel = isReactant ? 'Reaktan' : 'Produk';
+
+                const tr = document.createElement('tr');
+                tr.id = `row-species-${idx}`;
+                tr.className = "hover:bg-slate-50/80 transition";
+
+                tr.innerHTML = `
+                    <td class="py-3.5 px-4 whitespace-nowrap">
+                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-semibold border ${badgeClass}">
+                            ${roleLabel}
+                        </span>
+                        <div id="limiting-badge-${idx}" class="hidden mt-1">
+                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-300">
+                                Pembatas
+                            </span>
+                        </div>
+                    </td>
+                    <td class="py-3.5 px-4 font-bold text-base text-slate-900 whitespace-nowrap">
+                        ${sp.htmlFormula}
+                    </td>
+                    <td class="py-3.5 px-4 text-center font-mono font-bold text-chem-700 text-base">
+                        ${sp.coeff}
+                    </td>
+                    <td class="py-3.5 px-4 text-right font-mono text-slate-700 whitespace-nowrap">
+                        ${formatNumber(sp.mr, 3)}
+                    </td>
+                    <td class="py-3.5 px-4">
+                        <div class="relative">
+                            <input type="number" step="any" min="0" id="input-mass-${idx}" 
+                                oninput="handleStoichInput(${idx}, 'mass', this.value)"
+                                placeholder="0.00"
+                                class="w-full font-mono text-sm px-3 py-2 rounded-lg border border-slate-300 focus:border-chem-500 focus:ring-2 focus:ring-chem-500/20 outline-none transition">
+                        </div>
+                    </td>
+                    <td class="py-3.5 px-4">
+                        <div class="relative">
+                            <input type="number" step="any" min="0" id="input-mol-${idx}" 
+                                oninput="handleStoichInput(${idx}, 'mol', this.value)"
+                                placeholder="0.00"
+                                class="w-full font-mono text-sm px-3 py-2 rounded-lg border border-slate-300 focus:border-chem-500 focus:ring-2 focus:ring-chem-500/20 outline-none transition">
+                        </div>
+                    </td>
+                    <td class="py-3.5 px-4">
+                        <div class="relative">
+                            <input type="number" step="any" min="0" id="input-vol-${idx}" 
+                                oninput="handleStoichInput(${idx}, 'vol', this.value)"
+                                placeholder="0.00"
+                                class="w-full font-mono text-sm px-3 py-2 rounded-lg border border-slate-300 focus:border-chem-500 focus:ring-2 focus:ring-chem-500/20 outline-none transition">
+                        </div>
+                    </td>
+                    <td class="py-3.5 px-4 font-mono text-xs text-slate-500 whitespace-nowrap" id="excess-cell-${idx}">
+                        ${isReactant ? '<span class="text-slate-400">-</span>' : '<span class="text-slate-300 italic">N/A</span>'}
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            document.getElementById('limiting-reagent-banner').classList.add('hidden');
+        }
+
+        function handleStoichInput(speciesIdx, fieldType, rawVal) {
+            const val = parseFloat(rawVal);
+            const target = appState.species[speciesIdx];
+
+            // Jika input dikosongkan
+            if (isNaN(val) || rawVal.trim() === '') {
+                target.userInput = { type: null, value: null };
+            } else {
+                if (val < 0) return; // Abaikan nilai negatif
+                target.userInput = { type: fieldType, value: val };
+            }
+
+            recalculateStoichiometry(speciesIdx, fieldType);
+        }
+
+        function recalculateStoichiometry(lastEditedIdx, lastEditedField) {
+            // 1. Kumpulkan semua zat yang memiliki input aktif dari pengguna
+            const activeInputs = [];
+            appState.species.forEach((sp, idx) => {
+                if (sp.userInput.type !== null && sp.userInput.value !== null && !isNaN(sp.userInput.value)) {
+                    // Konversi input pengguna menjadi mol
+                    let mol = 0;
+                    if (sp.userInput.type === 'mass') mol = sp.userInput.value / sp.mr;
+                    else if (sp.userInput.type === 'mol') mol = sp.userInput.value;
+                    else if (sp.userInput.type === 'vol') mol = sp.userInput.value / MOLAR_VOLUME_STP;
+
+                    activeInputs.push({ idx, sp, mol });
+                }
+            });
+
+            // Reset tampilan highlight
+            appState.species.forEach((_, idx) => {
+                document.getElementById(`row-species-${idx}`).classList.remove('bg-amber-50/60');
+                document.getElementById(`limiting-badge-${idx}`).classList.add('hidden');
+                ['mass', 'mol', 'vol'].forEach(f => {
+                    const inp = document.getElementById(`input-${f}-${idx}`);
+                    inp.classList.remove('bg-chem-50', 'border-chem-500', 'font-semibold', 'text-chem-900', 'bg-slate-50', 'text-slate-700');
+                });
+            });
+            document.getElementById('limiting-reagent-banner').classList.add('hidden');
+
+            // Jika semua input kosong, bersihkan semua kolom
+            if (activeInputs.length === 0) {
+                appState.species.forEach((sp, idx) => {
+                    ['mass', 'mol', 'vol'].forEach(f => {
+                        document.getElementById(`input-${f}-${idx}`).value = '';
+                    });
+                    if (sp.role === 'reactant') {
+                        document.getElementById(`excess-cell-${idx}`).innerHTML = '<span class="text-slate-400">-</span>';
+                    }
+                });
+                return;
+            }
+
+            // Cek apakah ada 2 atau lebih REAKTAN yang diisi pengguna -> Mode Pereaksi Pembatas
+            const activeReactants = activeInputs.filter(item => item.sp.role === 'reactant');
+
+            if (activeReactants.length >= 2) {
+                // === MODE PEREAKSI PEMBATAS ===
+                // Tentukan mol reaksi dasar (mol / koefisien terkecil)
+                let minRatio = Infinity;
+                let limitingItem = null;
+
+                activeReactants.forEach(item => {
+                    const ratio = item.mol / item.sp.coeff;
+                    if (ratio < minRatio) {
+                        minRatio = ratio;
+                        limitingItem = item;
+                    }
+                });
+
+                const reactionExtent = minRatio; // mol per 1 koefisien
+
+                // Update semua baris berdasarkan reactionExtent
+                appState.species.forEach((sp, idx) => {
+                    const isUserProvided = sp.userInput.type !== null;
+                    const reactedOrProducedMol = reactionExtent * sp.coeff;
+
+                    if (isUserProvided) {
+                        // Pertahankan angka yang diketik pengguna pada kolom inputnya, hitung 2 kolom lain dari input pengguna
+                        const userMol = activeInputs.find(a => a.idx === idx).mol;
+                        updateRowFields(idx, sp, userMol, sp.userInput.type, true);
+                    } else {
+                        // Zat lain (produk atau reaktan yang tidak diisi) dihitung dari pereaksi pembatas
+                        updateRowFields(idx, sp, reactedOrProducedMol, null, false);
+                    }
+
+                    // Hitung kolom Sisa Reaktan
+                    const excessCell = document.getElementById(`excess-cell-${idx}`);
+                    if (sp.role === 'reactant') {
+                        if (idx === limitingItem.idx) {
+                            document.getElementById(`row-species-${idx}`).classList.add('bg-amber-50/60');
+                            document.getElementById(`limiting-badge-${idx}`).classList.remove('hidden');
+                            excessCell.innerHTML = `<span class="text-amber-700 font-bold">0 g (Habis)</span>`;
+                        } else if (isUserProvided) {
+                            const initialMol = activeInputs.find(a => a.idx === idx).mol;
+                            const remainingMol = Math.max(0, initialMol - reactedOrProducedMol);
+                            const remainingMass = remainingMol * sp.mr;
+                            excessCell.innerHTML = `
+                                <div class="text-emerald-700 font-semibold">${formatNumber(remainingMass, 3)} g</div>
+                                <div class="text-[11px] text-slate-500">(${formatNumber(remainingMol, 4)} mol)</div>
+                            `;
+                        } else {
+                            excessCell.innerHTML = `<span class="text-slate-400 italic">Tidak dibatasi</span>`;
+                        }
+                    }
+                });
+
+                // Tampilkan ringkasan banner pereaksi pembatas
+                const excessList = activeReactants
+                    .filter(r => r.idx !== limitingItem.idx)
+                    .map(r => {
+                        const remMol = Math.max(0, r.mol - (reactionExtent * r.sp.coeff));
+                        const remMass = remMol * r.sp.mr;
+                        return `<strong>${r.sp.htmlFormula}</strong> (sisa ${formatNumber(remMass, 3)} g / ${formatNumber(remMol, 4)} mol)`;
+                    });
+
+                document.getElementById('limiting-reagent-summary').innerHTML = `
+                    Zat yang habis bereaksi lebih dulu (<strong>Pereaksi Pembatas</strong>) adalah 
+                    <span class="px-1.5 py-0.5 bg-amber-200/80 rounded font-bold">${limitingItem.sp.htmlFormula}</span> 
+                    (rasio <em>mol/koefisien</em> = ${formatNumber(minRatio, 4)}). 
+                    ${excessList.length > 0 ? `Reaktan berlebih: ${excessList.join(', ')}.` : ''}
+                `;
+                document.getElementById('limiting-reagent-banner').classList.remove('hidden');
+
+            } else {
+                // === MODE STOIKIOMETRI STANDAR (1 ZAT ACUAN) ===
+                // Gunakan zat yang terakhir diedit sebagai acuan tunggal
+                let refItem = activeInputs.find(a => a.idx === lastEditedIdx) || activeInputs[0];
+
+                // Bersihkan input lama pada zat lain agar tidak membingungkan jika berpindah dari produk ke reaktan
+                appState.species.forEach((sp, idx) => {
+                    if (idx !== refItem.idx) {
+                        sp.userInput = { type: null, value: null };
+                    }
+                });
+
+                const reactionExtent = refItem.mol / refItem.sp.coeff;
+
+                appState.species.forEach((sp, idx) => {
+                    const targetMol = reactionExtent * sp.coeff;
+                    const isRef = (idx === refItem.idx);
+                    updateRowFields(idx, sp, targetMol, isRef ? sp.userInput.type : null, isRef);
+
+                    if (sp.role === 'reactant') {
+                        document.getElementById(`excess-cell-${idx}`).innerHTML = '<span class="text-slate-400">-</span>';
+                    }
+                });
+            }
+        }
+
+        function updateRowFields(idx, sp, molValue, lockedFieldType, isUserRow) {
+            const massVal = molValue * sp.mr;
+            const volVal = molValue * MOLAR_VOLUME_STP;
+
+            const fields = [
+                { type: 'mass', val: massVal },
+                { type: 'mol',  val: molValue },
+                { type: 'vol',  val: volVal }
+            ];
+
+            fields.forEach(f => {
+                const inputEl = document.getElementById(`input-${f.type}-${idx}`);
+                if (isUserRow && f.type === lockedFieldType) {
+                    // Jangan timpa teks yang sedang diketik pengguna, cukup beri gaya highlight
+                    inputEl.classList.add('bg-chem-50', 'border-chem-500', 'font-semibold', 'text-chem-900');
+                } else {
+                    inputEl.value = formatInputNumber(f.val);
+                    inputEl.classList.add('bg-slate-50', 'text-slate-700');
+                }
+            });
+        }
+
+        // ============================================================================
+        // 7. FUNGSI UTILITAS UI & HELPER
+        // ============================================================================
+        function formatNumber(num, decimals = 3) {
+            if (isNaN(num) || num === null) return '0';
+            return Number(num).toLocaleString('id-ID', {
+                minimumFractionDigits: 0,
+                maximumFractionDigits: decimals
+            });
+        }
+
+        function formatInputNumber(num) {
+            if (isNaN(num) || num === null) return '';
+            // Gunakan maksimal 4 angka signifikan/desimal yang bersih untuk input
+            if (num === 0) return '0';
+            if (num < 0.0001) return num.toExponential(3);
+            return parseFloat(num.toFixed(4));
+        }
+
+        function loadExample(eq) {
+            document.getElementById('equation-input').value = eq;
+            processEquation();
+        }
+
+        function clearInput() {
+            document.getElementById('equation-input').value = '';
+            document.getElementById('balanced-result-container').classList.add('hidden');
+            document.getElementById('stoichiometry-section').classList.add('hidden');
+            hideAlert();
+            document.getElementById('equation-input').focus();
+        }
+
+        function resetStoichiometryInputs() {
+            appState.species.forEach((sp, idx) => {
+                sp.userInput = { type: null, value: null };
+                ['mass', 'mol', 'vol'].forEach(f => {
+                    const el = document.getElementById(`input-${f}-${idx}`);
+                    if (el) {
+                        el.value = '';
+                        el.classList.remove('bg-chem-50', 'border-chem-500', 'font-semibold', 'text-chem-900', 'bg-slate-50', 'text-slate-700');
+                    }
+                });
+                document.getElementById(`row-species-${idx}`).classList.remove('bg-amber-50/60');
+                document.getElementById(`limiting-badge-${idx}`).classList.add('hidden');
+                if (sp.role === 'reactant') {
+                    document.getElementById(`excess-cell-${idx}`).innerHTML = '<span class="text-slate-400">-</span>';
+                }
+            });
+            document.getElementById('limiting-reagent-banner').classList.add('hidden');
+        }
+
+        function toggleSteps() {
+            const box = document.getElementById('atom-balance-steps');
+            const text = document.getElementById('toggle-steps-text');
+            if (box.classList.contains('hidden')) {
+                box.classList.remove('hidden');
+                text.textContent = 'Sembunyikan Neraca';
+            } else {
+                box.classList.add('hidden');
+                text.textContent = 'Lihat Neraca Atom';
+            }
+        }
+
+        function copyBalancedEquation() {
+            if (!appState.plainBalancedText) return;
+            const tempInput = document.createElement('textarea');
+            tempInput.value = appState.plainBalancedText;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            document.execCommand('copy');
+            document.body.removeChild(tempInput);
+            showAlert(`Persamaan setara "${appState.plainBalancedText}" berhasil disalin ke clipboard!`, "success");
+        }
+
+        function showAlert(message, type = "error") {
+            const box = document.getElementById('alert-box');
+            const msgEl = document.getElementById('alert-message');
+            const iconEl = document.getElementById('alert-icon');
+
+            box.className = "rounded-xl p-4 border shadow-sm transition-all duration-300 flex items-start gap-3";
+            if (type === "error") {
+                box.classList.add('bg-rose-50', 'border-rose-200', 'text-rose-800');
+                iconEl.setAttribute('data-lucide', 'alert-circle');
+            } else if (type === "warning") {
+                box.classList.add('bg-amber-50', 'border-amber-200', 'text-amber-800');
+                iconEl.setAttribute('data-lucide', 'alert-triangle');
+            } else {
+                box.classList.add('bg-emerald-50', 'border-emerald-200', 'text-emerald-800');
+                iconEl.setAttribute('data-lucide', 'check-circle-2');
+            }
+
+            msgEl.textContent = message;
+            box.classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function hideAlert() {
+            document.getElementById('alert-box').classList.add('hidden');
+        }
+
+        function toggleModal(modalId) {
+            const modal = document.getElementById(modalId);
+            modal.classList.toggle('hidden');
+        }
+
+        // Render Daftar Unsur Periodik di Modal
+        function initPeriodicModal() {
+            const grid = document.getElementById('elements-grid');
+            grid.innerHTML = '';
+            Object.entries(PERIODIC_TABLE).forEach(([symbol, data]) => {
+                const card = document.createElement('div');
+                card.className = "element-card border border-slate-200 rounded-xl p-2.5 bg-slate-50/70 hover:bg-chem-50 hover:border-chem-300 transition";
+                card.dataset.search = `${symbol.toLowerCase()} ${data.name.toLowerCase()} ${data.num}`;
+                card.innerHTML = `
+                    <div class="flex justify-between items-start">
+                        <span class="text-[10px] font-mono text-slate-400">${data.num}</span>
+                        <span class="text-[11px] font-mono font-semibold text-chem-700">${data.mass}</span>
+                    </div>
+                    <div class="text-lg font-bold text-slate-900 leading-tight my-0.5">${symbol}</div>
+                    <div class="text-xs text-slate-600 truncate">${data.name}</div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        function filterElements() {
+            const q = document.getElementById('search-element').value.toLowerCase().trim();
+            document.querySelectorAll('.element-card').forEach(card => {
+                if (card.dataset.search.includes(q)) {
+                    card.classList.remove('hidden');
+                } else {
+                    card.classList.add('hidden');
+                }
+            });
+        }
+
+        // Inisialisasi saat halaman dimuat
+        window.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            initPeriodicModal();
+            // Muat contoh awal agar pengguna langsung melihat demo interaktif
+            loadExample('CH4 + O2 -> CO2 + H2O');
+        });
+    </script>
+</body>
+</html>
